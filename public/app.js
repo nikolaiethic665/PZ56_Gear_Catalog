@@ -32,13 +32,25 @@ function renderProducts(items) {
     list.append(card);
   }
 }
+const minimumRating = document.querySelector("#minimum-rating");
+const compare = {
+  "price-asc": (a, b) => a.price - b.price,
+  "price-desc": (a, b) => b.price - a.price,
+  name: (a, b) => a.name.localeCompare(b.name, "ru"),
+};
+
 function applyFilters() {
-  // TODO 1: получите строку поиска (без пробелов по краям, в нижнем регистре).
-  // TODO 2: создайте копию allProducts и отфильтруйте по названию.
-  // TODO 3: примените фильтр категории, если выбран не 'all'.
-  // TODO 4: отсортируйте копию по выбранному режиму (цена ↑/↓, название).
-  // TODO 5: вызовите renderProducts и обновите count.
+  const query = search.value.trim().toLocaleLowerCase("ru");
+  const visible = allProducts.filter((product) =>
+    product.name.toLocaleLowerCase("ru").includes(query) &&
+    (category.value === "all" || product.category === category.value) &&
+    (!minimumRating.checked || product.rating >= 4.7)
+  );
+  if (compare[sort.value]) visible.sort(compare[sort.value]);
+  renderProducts(visible);
+  count.textContent = visible.length;
 }
+
 async function loadProducts() {
   try {
     const response = await fetch("/api/products");
@@ -46,11 +58,14 @@ async function loadProducts() {
     const data = await response.json();
     allProducts = data.items;
     status.textContent = "Каталог получен с сервера.";
-    // TODO 6: вызовите applyFilters после получения данных.
+    applyFilters();
   } catch (error) {
     status.textContent = "Не удалось загрузить каталог: " + error.message;
     status.classList.add("error");
   }
 }
-// TODO 7: подпишитесь на input у search и change у category и sort.
+search.addEventListener("input", applyFilters);
+for (const control of [category, sort, minimumRating]) {
+  control.addEventListener("change", applyFilters);
+}
 loadProducts();
